@@ -1,14 +1,12 @@
 mod globals;
 
-mod board;
-mod fpga;
-mod ft2232h;
-mod hat;
+mod hardware;
+mod solver;
 
 use clap::Parser;
 
-use board::Board;
-use hat::Hat;
+use hardware::board::Board;
+use solver::hat::Hat;
 
 #[derive(Parser, Debug)]
 struct Args {

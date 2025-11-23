@@ -1,6 +1,6 @@
 use std::error::Error;
 
-use crate::fpga::FPGA;
+use crate::hardware::fpga::FPGA;
 use crate::globals::{FPGA_0_SERIAL, FPGA_1_SERIAL, NUM_TRANSDUCERS_PER_FPGA};
 
 pub struct Board {

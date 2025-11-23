@@ -5,7 +5,7 @@ use libftd2xx::{Ft2232h, FtdiCommon, DeviceTypeError, FtStatus};
 
 #[cfg(feature = "mock_ftdi")]
 use {
-    crate::ft2232h::Ft2232h,
+    crate::hardware::ft2232h::Ft2232h,
     libftd2xx::{DeviceTypeError, FtStatus},
 };
 
