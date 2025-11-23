@@ -3,4 +3,16 @@ name = "phase-solver"
 version = "0.1.0"
 edition = "2024"
 
+[features]
+default = ["mock_ftdi"] # Use the mock FTDI device by default
+mock_ftdi = []
+
 [dependencies]
+tokio = { version = "1", features = ["full"] }
+clap = { version = "4", features = ["derive"] }
+
+[dependencies.libftd2xx]
+version = "0.33.1"
+# statically link the vendor library, defaults to dynamic if not set
+# this will make things "just work" on Linux and Windows
+features = ["static"]

@@ -1,0 +1,8 @@
+// *** FILE FOR GLOBAL CONSTANTS
+
+// *** FPGA SERIALS
+pub const FPGA_0_SERIAL: &str = "REV1CHB";
+pub const FPGA_1_SERIAL: &str = "REV1CHA";
+
+// *** FPGA CONSTANTS
+pub const NUM_TRANSDUCERS_PER_FPGA: usize = 128;
