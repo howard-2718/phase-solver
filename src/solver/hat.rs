@@ -1,11 +1,15 @@
-use crate::solver::Point;
+use num::complex::Complex;
+use std::f32::consts::PI;
 
-use crate::globals::{TRANSDUCER_SPACING, EMITTER_RADIUS};
+use crate::solver::Point;
+use crate::solver::Vec2D;
+use crate::solver::p;
+
+use crate::globals::{TRANSDUCER_SPACING, EMITTER_RADIUS, WAVE_LENGTH};
 
 pub struct Hat {
     pub transducers: Vec<Point>,
     pub phase_res: f32,
-    pub z: f32,
     pub twin_cps: bool,
 }
 
@@ -28,8 +32,119 @@ impl Hat {
         return Hat {
             transducers,
             phase_res,
-            z,
             twin_cps,
         };
     }
+
+    // Given a vector of control point coordinates, returns a vector of transducer phases
+    pub fn run_hat(&self, control_points: &Vec<Point>) -> Vec<f32> {
+        let cps: Vec<Point> = if self.twin_cps {
+            control_points
+                .iter()
+                .map(|&p| p + Point::new(0.0, 0.0, WAVE_LENGTH / 2.0))
+                .chain(
+                    control_points
+                        .iter()
+                        .map(|&p| p - Point::new(0.0, 0.0, WAVE_LENGTH / 2.0)),
+                )
+                .collect()
+        } else {
+            control_points.clone()
+        };
+
+        return calc_transducer_phases(&self.transducers, &cps, self.phase_res).iter().map(|p| p.arg() + PI).collect();
+    }
+}
+
+fn gen_propagators(transducers: &Vec<Point>, control_points: &Vec<Point>) -> Vec2D<Complex<f32>> {
+    let mut propagators: Vec2D<Complex<f32>> = Vec2D::new(
+        Complex::new(0.0, 0.0),
+        control_points.len(),
+        transducers.len(),
+    );
+
+    for i in 0..control_points.len() {
+        for j in 0..transducers.len() {
+            let vec_r = control_points[i] - transducers[j];
+            let r = vec_r.norm();
+            let theta = (vec_r.z / r).acos();
+            propagators.set(i, j, p(r, theta, 0.0));
+        }
+    }
+
+    return propagators;
+}
+
+pub fn calc_transducer_phases(transducers: &Vec<Point>, control_points: &Vec<Point>, phase_res: f32) -> Vec<Complex<f32>> {
+    let propagators = gen_propagators(transducers, &control_points);
+    let reflected_transducers: Vec<Point> = transducers
+        .iter()
+        .map(|p| Point {
+            x: p.x,
+            y: p.y,
+            z: -p.z,
+        })
+        .collect();
+
+    let reflected_propagators = gen_propagators(&reflected_transducers, &control_points);
+    
+    let mut c_pressures = vec![Complex::<f32>::new(0.0, 0.0); control_points.len()];
+    let mut t_pressures = vec![Complex::<f32>::new(1.0, 0.0); transducers.len()];
+
+    for _iter in 0..10 {
+        // Forward propagation
+        for i in 0..c_pressures.len() {
+            let mut c = Complex::new(0.0, 0.0);
+
+            // Direct contributions
+            for j in 0..t_pressures.len() {
+                c += t_pressures[j] * propagators.ix(i, j);
+            }
+
+            // Reflective contributions
+            for j in 0..t_pressures.len() {
+                c = c + t_pressures[j] * reflected_propagators.ix(i, j);
+            }
+
+            // Note: Each control point has an amplitude of 1 / n
+            c_pressures[i] = c / c.norm() / c_pressures.len() as f32;
+        }
+
+        // Backwards propagation
+        for j in 0..t_pressures.len() {
+            let mut pl: Complex<f32> = Complex::new(0.0, 0.0);
+
+            // Direct contributions
+            for i in 0..c_pressures.len() {
+                pl = pl + c_pressures[i] * propagators.ix(i, j).conj();
+            }
+
+            // Reflective contributions
+            for i in 0..c_pressures.len() {
+                pl = pl + c_pressures[i] * reflected_propagators.ix(i, j).conj();
+            }
+
+            t_pressures[j] = pl;
+        }
+
+        // Normalize
+        let max = t_pressures
+            .iter()
+            .map(|p| p.norm())
+            .max_by(|a, b| a.total_cmp(b))
+            .unwrap();
+
+        for p in &mut t_pressures {
+            *p = *p / max;
+        }
+
+        // Quantize based on phase_res
+        for p in &mut t_pressures {
+            let mut theta = p.arg() + PI;
+            theta = (theta / (2.0 * PI) * phase_res).round() * 2.0 * PI / phase_res;
+            *p = Complex::from_polar(1.0, theta);
+        }
+    }
+
+    return t_pressures;
 }

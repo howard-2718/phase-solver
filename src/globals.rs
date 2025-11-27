@@ -1,4 +1,5 @@
 // *** FILE FOR GLOBAL CONSTANTS
+use std::f32::consts::PI;
 
 // *** PHASE CALIBRATION
 pub const PHASE_CALIBRATION: [u8; 256] = [69, 90, 69, 64, 83, 76, 82, 85, 69, 70, 90, 68, 57, 213, 55, 49, 58, 83, 82, 82, 53, 76, 71, 86, 87, 76, 58, 
@@ -19,8 +20,14 @@ pub const COMMAND_PREFIX: u64 = 0xAA;
 pub const COMMAND_SUFFIX: u64 = 0x55;
 
 pub const NUM_TRANSDUCERS_PER_FPGA: usize = 128;
-pub const PHASE_CONV_FACTOR: f32 = 256.0 / (2.0 * 3.141592);
+pub const PHASE_CONV_FACTOR: f32 = 256.0 / (2.0 * PI);
 
 // *** HAT CONSTANTS
 pub const TRANSDUCER_SPACING: f32 = 0.01126;
 pub const EMITTER_RADIUS: f32 = 0.005;
+
+pub const WAVE_LENGTH: f32 = 343.0 / 40000.0; // Speed of sound could be calibrated
+pub const OMEGA: f32 = 2.0 * PI * WAVE_LENGTH;
+pub const K: f32 = 2.0 * PI / WAVE_LENGTH;
+
+pub const P_0: f32 = 1.293; // Density of air

@@ -7,6 +7,7 @@ use clap::Parser;
 
 use hardware::board::Board;
 use solver::hat::Hat;
+use solver::Point;
 
 #[derive(Parser, Debug)]
 struct Args {
@@ -33,4 +34,13 @@ async fn main() {
     println!("The expected vertical distance from the transducers to the reflecting plate is {} metres.", args.z);
 
     // Read and execute position messages
+    let pt = Point::new(0.08, 0.08, args.z / 2.0);
+    let control_points = vec![pt];
+
+    let phases: Vec<f32> = hat.run_hat(&control_points);
+
+    println!("Computed phases!");
+    println!("{:?}", phases);
+
+    board.set_frame(&phases);
 }

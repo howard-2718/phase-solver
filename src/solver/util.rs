@@ -1,8 +1,54 @@
+use num::complex::Complex;
 use std::ops::{Add, Div, Mul, Sub};
 
 use serde::{Deserialize, Serialize};
 
-// Point: represents a point in 3-D space
+use scilib::math::bessel;
+
+use crate::globals::{OMEGA, EMITTER_RADIUS, K, P_0};
+
+// Vec2D: Represents a 2D vector using a 1D vector
+#[derive(Debug)]
+pub struct Vec2D<T> {
+    pub vec: Vec<T>,
+    pub len_i: usize,
+    pub len_j: usize,
+}
+
+impl<T: std::clone::Clone> Vec2D<T> {
+    /// create a new Vec2D initialized to 0
+    pub fn new(init: T, i: usize, j: usize) -> Vec2D<T> {
+        Vec2D {
+            len_i: i,
+            len_j: j,
+            vec: vec![init; i * j],
+        }
+    }
+
+    pub fn set(&mut self, i: usize, j: usize, val: T) {
+        self.vec[self.len_j * i + j] = val; // Row-major order, row-first indexing
+    }
+
+    pub fn ix(&self, i: usize, j: usize) -> &T {
+        &self.vec[self.len_j * i + j] // Row-major order, row-first indexing
+    }
+
+    pub fn size(&self) -> (usize, usize) {
+        (self.len_i, self.len_j)
+    }
+}
+
+impl Vec2D<()> {
+    pub fn calc_ix(i: usize, j: usize, len_j: usize) -> usize {
+        len_j * i + j
+    }
+
+    pub fn calc_ij(ix: usize, len_j: usize) -> (usize, usize) {
+        (ix / len_j, ix % len_j)
+    }
+}
+
+// Point: Represents a point in 3-D space
 #[derive(Debug, Copy, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Point {
     pub x: f32,
@@ -114,4 +160,17 @@ impl Div<Point> for f32 {
             z: self / rhs.z,
         }
     }
+}
+
+// Far field piston-source model, from https://jontallen.ece.illinois.edu/uploads/473.F18/Lectures/Chapter_7b.pdf
+pub fn p(r: f32, theta: f32, t: f32) -> Complex<f32> {
+    let sin_theta = f32::sin(theta);
+
+    let amp: Complex<f32> = Complex::new(0.0, 1.0) * OMEGA * P_0 * EMITTER_RADIUS.powi(2) / (2.0 * r) * Complex::new(0.0, OMEGA * t + K * r).exp();
+
+    if sin_theta == 0.0 {
+        return amp;
+    } else {
+        return amp * 2.0 * bessel::j_n(1, (K * EMITTER_RADIUS * sin_theta) as f64) as f32 / (K * EMITTER_RADIUS * sin_theta);
+    };
 }
