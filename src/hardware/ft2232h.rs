@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use libftd2xx::{FtStatus};
+use libftd2xx::{FtStatus, TimeoutError};
 
 pub struct Ft2232h {
     last_write: Vec<u8>,
@@ -24,6 +24,11 @@ impl Ft2232h {
     }
 
     pub fn set_flow_control_rts_cts(&mut self) -> Result<(), FtStatus> {
+        Ok(())
+    }
+
+    pub fn write_all(&mut self, buf: &[u8]) -> Result<(), TimeoutError> {
+        self.last_write = buf.to_vec();
         Ok(())
     }
 }
